@@ -1,0 +1,102 @@
+CodeArena: Mini Online Judge
+DSA-1 (26SC1203E) · Project 21 · Team: [Member 1], [Member 2], [Member 3]
+1. The problem
+Programming contests have to grade submissions, summarise results and check code for copying, often for many users at once. CodeArena is a small console program in Java that handles six of these tasks. Each task is one milestone and uses one core technique from the course. The aim is to give correct answers and to show, with operation counts, why the efficient method matters as the input grows.
+2. Data model
+Data
+Representation
+Used in
+Submission
+user, problem, minute, verdict (0 AC, 1 WA, 2 TLE)
+Milestones 1 and 3
+Submissions per minute
+int array indexed by minute
+Milestone 3
+Problem points
+int array of positive values
+Milestone 2
+Source tokens
+String, one character per token
+Milestone 4
+Queued batches
+int array, order preserved
+Milestone 5
+Test expression
+String
+Milestone 6
+Synthetic data comes from a linear congruential generator, so the same seed always gives the same input.
+3. Milestones
+3.1 Verdict statistics (counting and hashing)
+There are only three verdict ids, so an array of three counters is enough. One pass fills it, and a second pass over the counters finds the mode and the number of distinct verdicts. A HashMap version does the same for arbitrary ids.
+Complexity: O(n) time, O(1) space for the array version.
+Why it is correct: after reading i submissions, each counter equals the number of times its verdict appears among those i. After all n, the counts are exact. Ties go to the smaller id.
+3.2 Problem sets worth 100 (backtracking)
+Starting from the target, choose a problem, subtract its points and recurse on the problems after it. A branch that would overshoot is skipped.
+Complexity: O(2ⁿ) time in the worst case, O(n) stack space.
+Why it is correct: indices only increase, so each set is built exactly once. Points are positive, so a set that has overshot can never return to the target, and pruning loses nothing.
+3.3 Submissions per minute range (prefix sums)
+Build pre, where pre[i] is the total of the first i minutes. The answer for minutes l to r is pre[r+1] − pre[l].
+Complexity: O(n + q) time, O(n) extra space plus the answers. Totals are stored as long to avoid overflow.
+Why it is correct: subtracting the first l minutes from the first r+1 minutes leaves exactly minutes l to r.
+3.4 Plagiarism score (strings)
+The score is the length of the longest common subsequence (LCS) of two token strings, computed by dynamic programming with two rows. A KMP search is also included to detect an exact copied snippet.
+Complexity: LCS takes O(nm) time and O(m) space. KMP takes O(n + m) time.
+Why it is correct: if the last characters match, an optimal subsequence can end with that pair. If they differ, at least one of them is unused, so we take the better of dropping either one.
+3.5 Judge servers (binary search on the answer)
+Find the smallest capacity that finishes the batches, in order, within 3 rounds. The capacity lies between the largest batch and the total of all batches. For a trial capacity, fill each round greedily and count the rounds.
+Complexity: O(n log S) time, where S is the total batch size, and O(1) space.
+Why it is correct: if a capacity works, every larger one works too, so the answers form a monotonic sequence of no then yes. Greedy filling uses the fewest rounds for a given capacity. The search always keeps the smallest working value inside its range.
+3.6 Expression tests (stack)
+The shunting-yard method keeps one stack of values and one of operators. Before pushing an operator, it applies any waiting operator of equal or higher precedence. Both array and ArrayDeque versions are included.
+Complexity: O(n) time and space, since each token is pushed and popped at most once.
+Why it is correct: an operator is applied only once its right operand is complete. Applying equal precedence first gives left-to-right evaluation.
+4. Measurements
+We counted basic operations while doubling n. For milestone 3 the number of queries equals n. Both versions of milestones 3 and 5 were checked to give identical answers.
+n
+M1 brute
+M1 fast
+M3 brute
+M3 fast
+M5 brute
+M5 fast
+500
+250,000
+500
+84,198
+1,000
+4,441,500
+7,500
+1,000
+1,000,000
+1,000
+337,271
+2,000
+16,918,000
+16,000
+2,000
+4,000,000
+2,000
+1,332,204
+4,000
+66,734,000
+34,000
+4,000
+16,000,000
+4,000
+5,381,438
+8,000
+267,168,000
+72,000
+• Milestone 1: the brute force compares every pair, so doubling n multiplies the work by 4 (O(n²)). Counting only doubles (O(n)).
+• Milestone 3: re-adding each range grows about 4 times per doubling (O(nq) with q = n). Prefix sums grow 2 times (O(n + q)).
+• Milestone 5: trying every capacity grows about 4 times, because both n and the answer double (O(nS)). Binary search grows about 2.1 times (O(n log S)). At n = 4,000 it does about 3,700 times less work.
+5. Testing and limitations
+A single main method runs every worked example and our edge cases: empty input, single elements, duplicates, ties, large values and invalid expressions. All tests pass.
+• The expression evaluator does not support negative number literals such as −3.
+• The ArrayDeque evaluator assumes a well-formed expression.
+• LCS compares characters, so it is only a rough similarity signal and is not proof of copying.
+• Milestone 2 becomes slow for large problem sets.
+6. What we would build next
+• A leaderboard sorted by problems solved (descending), then penalty (ascending).
+• Bracket validation of submitted code before judging.
+• A tokeniser that ignores variable names, so renaming does not hide copying.
