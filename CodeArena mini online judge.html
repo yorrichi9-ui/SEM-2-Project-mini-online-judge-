@@ -1,0 +1,210 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CodeArena mini online judge</title>
+<meta name="claude:search" content="CodeArena is a mini online judge where you solve six coding problems in JavaScript and get accepted, wrong answer, time limit or runtime error verdicts. It has a leaderboard, a code similarity check and small contest calculators, in a light or dark layout.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+:root{--bg:#f3f5fa;--panel:#fff;--ink:#17213a;--line:#d6dcea;--accent:#2849c7;--ac:#147a4b;--wa:#c0283d;--tle:#9a6200;--re:#7438b5;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10162a;--panel:#18203a;--ink:#e8ecf8;--line:#2e3858;--accent:#8ea6ff;--ac:#4fd69a;--wa:#ff7d8d;--tle:#f2b84b;--re:#c79bff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10162a;--panel:#18203a;--ink:#e8ecf8;--line:#2e3858;--accent:#8ea6ff;--ac:#4fd69a;--wa:#ff7d8d;--tle:#f2b84b;--re:#c79bff;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:960px;margin:auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+h1{margin:0 auto 0 0;font-size:1.6rem}
+h2{font-size:1.15rem;margin:24px 0 8px}
+button,input{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 12px;max-width:100%}
+button{cursor:pointer}
+button[aria-pressed="true"],.go{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.solve{display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px;margin-top:20px}
+@media(max-width:640px){.solve{grid-template-columns:minmax(0,1fr)}}
+#list button{display:flex;justify-content:space-between;gap:8px;width:100%;margin-bottom:6px;text-align:left}
+textarea{width:100%;height:240px;font:14px/1.5 "IBM Plex Mono",monospace;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:12px;resize:vertical}
+#lamps{display:flex;flex-wrap:wrap;gap:6px}
+.lamp{width:40px;height:40px;display:grid;place-items:center;border:2px solid;border-radius:4px;font-weight:600}
+.v0{color:var(--ac)}.v1{color:var(--wa)}.v2{color:var(--tle)}.v3{color:var(--re)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+input[type=number]{width:6em}
+[hidden]{display:none!important}
+</style>
+<main>
+<header>
+<h1>CodeArena</h1>
+<label>Name <input id="who" value="player1" size="10"></label>
+<button id="tabS" aria-pressed="true">Solve</button>
+<button id="tabC" aria-pressed="false">Contest</button>
+</header>
+<section id="solve" class="solve">
+<nav><div id="list"></div><p id="sets"></p></nav>
+<div>
+<h2 id="title"></h2><p id="text"></p>
+<textarea id="code" spellcheck="false" aria-label="Your JavaScript solution"></textarea>
+<p><button class="go" id="submit">Submit solution</button></p>
+<div id="lamps"></div><p id="result" role="status"></p>
+</div>
+</section>
+<section id="contest" hidden>
+<h2>Leaderboard</h2><div class="scroll" id="board"></div>
+<h2>Recent submissions</h2><p id="stats"></p><div class="scroll" id="log"></div>
+<h2>Copy check</h2><p>Accepted solutions that are at least 80% alike. Short answers often match by chance, so read them before judging.</p><div class="scroll" id="copy"></div>
+<h2>Submissions in a time range</h2>
+<p>Minute <input id="from" type="number" min="0" value="0"> to <input id="to" type="number" min="0" value="60"> <b id="range"></b></p>
+<h2>Rejudge capacity</h2><p id="cap"></p>
+<h2>Expression test</h2>
+<p><input id="expr" value="3+4*(2-1)*5" aria-label="Expression"> <b id="value"></b></p>
+<p><button id="clear">Clear all submissions</button></p>
+</section>
+</main>
+<script>
+const P=[
+['Largest number',10,'Return the largest number in the non-empty array a.','a',[[[[3,9,2]],9],[[[-5,-2]],-2],[[[7]],7]]],
+['Array sum',20,'Return the sum of the array a.','a',[[[[1,2,3]],6],[[[]],0],[[[-4,4,10]],10]]],
+['Reverse a string',30,'Return the string s reversed.','s',[[['judge'],'egduj'],[[''],''],[['ab'],'ba']]],
+['Common verdict',40,'Return the most frequent number in a. On a tie, return the smaller one.','a',[[[[1,0,1,2,1,0,0,1]],1],[[[2]],2],[[[1,0]],0]]],
+['Balanced brackets',50,'Return true if every bracket in s is closed in the right order.','s',[[['([]{})'],true],[['(]'],false],[['(('],false],[[''],true]]],
+['Judge servers',60,'Return the smallest capacity that processes the batches in order within the given rounds.','batches, rounds',[[[[12,30,18,25,40,15],3],55],[[[9],3],9],[[[5,5,5,5],2],10]]]
+];
+const V=['Accepted','Wrong answer','Time limit exceeded','Runtime error'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let subs=[],cur=0,armed=false;
+const drafts=[];
+try{subs=JSON.parse(localStorage.getItem('codearena'))||[]}catch(e){}
+const save=()=>{try{localStorage.setItem('codearena',JSON.stringify(subs))}catch(e){}};
+
+const RUNNER=`
+;onmessage=e=>{for(const[args,want]of e.data){try{const got=JSON.stringify(solve(...args));postMessage(got===JSON.stringify(want)?{v:0}:{v:1,msg:'Expected '+JSON.stringify(want)+', got '+got})}catch(x){postMessage({v:3,msg:String(x)})}}}`;
+function judge(code,tests){
+  return new Promise(done=>{
+    const res=[];let w;
+    try{w=new Worker(URL.createObjectURL(new Blob([code,RUNNER],{type:'text/javascript'})))}catch(e){return done(res)}
+    const end=()=>{clearTimeout(timer);w.terminate();done(res)};
+    const timer=setTimeout(()=>{res.push({v:2,msg:'Stopped after 2 seconds'});end()},2000);
+    w.onmessage=e=>{res.push(e.data);if(res.length===tests.length)end()};
+    w.onerror=e=>{e.preventDefault();if(e.message)res.push({v:3,msg:e.message});end()};
+    w.postMessage(tests);
+  });
+}
+function show(cls,msg){$('result').className=cls;$('result').textContent=msg}
+function pick(i){
+  if($('code').value)drafts[cur]=$('code').value;
+  cur=i;
+  const [name,pts,text,args]=P[i];
+  $('title').textContent=name;
+  $('text').textContent=text+' Worth '+pts+' points.';
+  $('code').value=drafts[i]??'function solve('+args+') {\n  \n}';
+  $('lamps').innerHTML='';show('','');
+  [...$('list').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+}
+$('submit').onclick=async()=>{
+  const p=cur,code=$('code').value,user=$('who').value.trim()||'player1';
+  $('submit').disabled=true;$('lamps').innerHTML='';show('','Judging…');
+  const res=await judge(code,P[p][4]);
+  $('submit').disabled=false;
+  if(!res.length)return show('v3','The judge could not start. Reload the page and submit again.');
+  const bad=res.find(r=>r.v),v=bad?bad.v:0;
+  subs.push({user,p,v,code,t:Date.now(),n:P[p][4].length});save();
+  if(p!==cur)return;
+  $('lamps').innerHTML=res.map((r,i)=>`<span class="lamp v${r.v}" title="${V[r.v]}">${i+1}</span>`).join('');
+  show('v'+v,V[v]+'. '+(bad?bad.msg:'All tests passed.'));
+};
+
+const minute=s=>Math.floor((s.t-subs[0].t)/60000);
+const table=(head,rows,empty)=>rows.length?'<table><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table>':'<p>'+empty+'</p>';
+const tokens=c=>c.match(/\w+|\S/g)||[];
+function lcs(a,b){
+  let prev=new Array(b.length+1).fill(0);
+  for(const x of a){const row=[0];for(let j=0;j<b.length;j++)row.push(x===b[j]?prev[j]+1:Math.max(prev[j+1],row[j]));prev=row}
+  return prev[b.length];
+}
+function countSets(i,left){
+  if(!left)return 1;
+  let n=0;
+  for(;i<P.length;i++)if(P[i][1]<=left)n+=countSets(i+1,left-P[i][1]);
+  return n;
+}
+function minCapacity(b,rounds){
+  let lo=Math.max(0,...b),hi=b.reduce((a,x)=>a+x,0);
+  while(lo<hi){
+    const mid=Math.floor((lo+hi)/2);let used=1,load=0;
+    for(const x of b){if(load+x>mid){used++;load=0}load+=x}
+    if(used<=rounds)hi=mid;else lo=mid+1;
+  }
+  return lo;
+}
+function evaluate(s){
+  const v=[],o=[],p={'(':0,'+':1,'-':1,')':1,'*':2,'/':2};
+  const pop=()=>{const op=o.pop(),b=v.pop(),a=v.pop();if(a===undefined||op==='(')throw 0;v.push(op==='+'?a+b:op==='-'?a-b:op==='*'?a*b:Math.trunc(a/b))};
+  for(const c of s.match(/\d+|\S/g)||[]){
+    if(/\d/.test(c))v.push(+c);
+    else if(c==='(')o.push(c);
+    else if(c in p){
+      while(o.length&&p[o[o.length-1]]>=p[c])pop();
+      if(c!==')')o.push(c);else if(o.pop()!=='(')throw 0;
+    }else throw 0;
+  }
+  while(o.length)pop();
+  if(v.length!==1||!Number.isFinite(v[0]))throw 0;
+  return v[0];
+}
+function calc(){try{$('value').textContent='= '+evaluate($('expr').value)}catch(e){$('value').textContent='Not a valid expression'}}
+function timeRange(){
+  const n=subs.length?minute(subs[subs.length-1])+1:0,pre=new Array(n+1).fill(0);
+  for(const s of subs)pre[minute(s)+1]++;
+  for(let i=1;i<=n;i++)pre[i]+=pre[i-1];
+  const clamp=x=>Math.min(Math.max(Math.floor(x)||0,0),n);
+  const l=clamp(+$('from').value),r=clamp(+$('to').value+1);
+  $('range').textContent=(r>l?pre[r]-pre[l]:0)+' submissions';
+}
+function render(){
+  const users=Object.create(null),count=[0,0,0,0];
+  for(const s of subs){
+    count[s.v]++;
+    const u=users[s.user]??={name:s.user,done:new Set(),wrong:{},pen:0,pts:0};
+    if(u.done.has(s.p))continue;
+    if(s.v)u.wrong[s.p]=(u.wrong[s.p]||0)+1;
+    else{u.done.add(s.p);u.pts+=P[s.p][1];u.pen+=minute(s)+20*(u.wrong[s.p]||0)}
+  }
+  const ranked=Object.values(users).sort((a,b)=>b.done.size-a.done.size||a.pen-b.pen);
+  $('board').innerHTML=table(['Rank','Name','Solved','Points','Penalty'],ranked.map((u,i)=>[i+1,esc(u.name),u.done.size,u.pts,u.pen]),'Submit a solution to appear here.');
+  const top=count.indexOf(Math.max(...count));
+  $('stats').textContent=subs.length?subs.length+' in total. Most common verdict: '+V[top]+' ('+count[top]+').':'';
+  $('log').innerHTML=table(['Name','Problem','Minute','Verdict'],subs.slice(-10).reverse().map(s=>[esc(s.user),P[s.p][0],minute(s),`<span class="v${s.v}">${V[s.v]}</span>`]),'No submissions yet.');
+  const ok=[...new Map(subs.filter(s=>!s.v).map(s=>[s.p+':'+s.user,s])).values()],pairs=[];
+  ok.forEach((a,i)=>ok.slice(i+1).forEach(b=>{
+    if(a.p!==b.p||a.user===b.user)return;
+    const x=tokens(a.code),y=tokens(b.code),pct=Math.round(100*lcs(x,y)/Math.max(x.length,y.length,1));
+    if(pct>=80)pairs.push([P[a.p][0],esc(a.user)+' and '+esc(b.user),pct+'%']);
+  }));
+  $('copy').innerHTML=table(['Problem','Players','Alike'],pairs,'No close matches.');
+  $('cap').textContent=subs.length?'To rejudge every submission in order within 3 rounds, each round must hold '+minCapacity(subs.map(s=>s.n),3)+' tests.':'Nothing to rejudge yet.';
+  timeRange();calc();
+}
+function tab(contest){
+  $('solve').hidden=contest;$('contest').hidden=!contest;
+  $('tabS').setAttribute('aria-pressed',!contest);$('tabC').setAttribute('aria-pressed',contest);
+  armed=false;$('clear').textContent='Clear all submissions';
+  if(contest)render();
+}
+$('tabS').onclick=()=>tab(false);
+$('tabC').onclick=()=>tab(true);
+$('from').oninput=$('to').oninput=timeRange;
+$('expr').oninput=calc;
+$('clear').onclick=()=>{
+  if(!armed){armed=true;$('clear').textContent='Select again to clear';return}
+  subs=[];save();tab(true);
+};
+P.forEach((p,i)=>{
+  const b=document.createElement('button');
+  b.innerHTML='<span>'+p[0]+'</span><span>'+p[1]+'</span>';
+  b.onclick=()=>pick(i);
+  $('list').append(b);
+});
+$('sets').textContent=countSets(0,100)+' sets of problems total exactly 100 points.';
+pick(0);
+</script>
